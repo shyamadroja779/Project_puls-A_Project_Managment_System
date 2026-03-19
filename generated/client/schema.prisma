@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ProjectType {
+  ProjectTypeId Int            @id @default(autoincrement())
+  Name          String
+  Description   String?
+  CreatedAt     DateTime       @default(now())
+  UpdatedAt     DateTime       @updatedAt
+  isActive      Boolean        @default(true)
+  ProjectGroups ProjectGroup[]
+}
+
+model Staff {
+  StaffId        Int                 @id @default(autoincrement())
+  StaffName      String
+  Email          String              @unique
+  Phone          String              @unique
+  Password       String
+  Role           String
+  Description    String?
+  CreatedAt      DateTime            @default(now())
+  UpdatedAt      DateTime            @default(now())
+  isActive       Boolean             @default(true)
+  ConvenerGroups ProjectGroup[]      @relation("ConvenerGroups")
+  ExpertGroups   ProjectGroup[]      @relation("ExpertGroups")
+  GuideGroups    ProjectGroup[]      @relation("GuideGroups")
+  GuideMeetings  ProjectMeeting[]    @relation("GuideMeetings")
+  Suggestions    ProjectSuggestion[]
+}
+
+model Student {
+  StudentId        Int                        @id @default(autoincrement())
+  StudentName      String
+  Email            String                     @unique
+  Phone            String                     @unique
+  Password         String
+  Description      String?
+  CreatedAt        DateTime                   @default(now())
+  UpdatedAt        DateTime                   @default(now())
+  isActive         Boolean                    @default(true)
+  GroupMemberships ProjectGroupMember[]
+  Attendances      ProjectMeetingAttendance[]
+}
+
+model Admin {
+  adminId   Int       @id @default(autoincrement())
+  name      String    @db.VarChar(100)
+  email     String    @unique @db.VarChar(150)
+  password  String    @db.VarChar(255)
+  createdAt DateTime? @default(now()) @db.Timestamp(6)
+  isActive  Boolean   @default(true)
+}
+
+model ProjectGroup {
+  ProjectGroupId     Int                  @id @default(autoincrement())
+  ProjectGroupName   String
+  ProjectTypeId      Int
+  GuideStaffName     String?
+  GuideStaffId       Int?
+  ProjectTitle       String
+  ProjectArea        String
+  ProjectDescription String?
+  AverageCPI         Float?
+  ConvenerStaffId    Int?
+  ExpertStaffId      Int?
+  Status             String               @default("In Progress") // In Progress, Completed, Cancelled
+  Description        String?
+  Created            DateTime             @default(now())
+  Modified           DateTime             @updatedAt
+  ConvenerStaff      Staff?               @relation("ConvenerGroups", fields: [ConvenerStaffId], references: [StaffId])
+  ExpertStaff        Staff?               @relation("ExpertGroups", fields: [ExpertStaffId], references: [StaffId])
+  GuideStaff         Staff?               @relation("GuideGroups", fields: [GuideStaffId], references: [StaffId])
+  ProjectType        ProjectType          @relation(fields: [ProjectTypeId], references: [ProjectTypeId])
+  Members            ProjectGroupMember[]
+  Meetings           ProjectMeeting[]
+  Resources          ProjectResource[]
+  Suggestions        ProjectSuggestion[]
+}
+
+model ProjectGroupMember {
+  ProjectGroupMemberId Int          @id @default(autoincrement())
+  ProjectGroupId       Int
+  StudentId            Int
+  IsGroupLeader        Boolean      @default(false)
+  StudentCGPA          Float?
+  Description          String?
+  Created              DateTime     @default(now())
+  Modified             DateTime     @updatedAt
+  ProjectGroup         ProjectGroup @relation(fields: [ProjectGroupId], references: [ProjectGroupId])
+  Student              Student      @relation(fields: [StudentId], references: [StudentId])
+}
+
+model ProjectMeeting {
+  ProjectMeetingId         Int                        @id @default(autoincrement())
+  ProjectGroupId           Int
+  GuideStaffId             Int
+  MeetingDateTime          DateTime
+  MeetingPurpose           String
+  MeetingLocation          String?
+  MeetingNotes             String?
+  MeetingStatus            String
+  MeetingStatusDescription String?
+  MeetingStatusDatetime    DateTime?
+  Description              String?
+  Created                  DateTime                   @default(now())
+  Modified                 DateTime                   @updatedAt
+  GuideStaff               Staff                      @relation("GuideMeetings", fields: [GuideStaffId], references: [StaffId])
+  ProjectGroup             ProjectGroup               @relation(fields: [ProjectGroupId], references: [ProjectGroupId])
+  Attendances              ProjectMeetingAttendance[]
+}
+
+model ProjectMeetingAttendance {
+  ProjectMeetingAttendanceId Int      @id @default(autoincrement())
+  ProjectMeetingId           Int
+  StudentId                  Int
+  IsPresent                  Boolean  @default(false)
+  AttendanceRemarks          String?
+  Description                String?
+  Created                    DateTime @default(now())
+  Modified                   DateTime @updatedAt
+
+  ProjectMeeting ProjectMeeting @relation(fields: [ProjectMeetingId], references: [ProjectMeetingId])
+  Student        Student        @relation(fields: [StudentId], references: [StudentId])
+
+  @@unique([ProjectMeetingId, StudentId])
+}
+
+model ProjectResource {
+  ResourceId     Int          @id @default(autoincrement())
+  ProjectGroupId Int
+  Title          String
+  Link           String
+  Type           String? // Document, Link, Video, etc.
+  CreatedAt      DateTime     @default(now())
+  ProjectGroup   ProjectGroup @relation(fields: [ProjectGroupId], references: [ProjectGroupId])
+}
+
+model ProjectSuggestion {
+  SuggestionId   Int          @id @default(autoincrement())
+  ProjectGroupId Int
+  StaffId        Int
+  Content        String
+  CreatedAt      DateTime     @default(now())
+  ProjectGroup   ProjectGroup @relation(fields: [ProjectGroupId], references: [ProjectGroupId])
+  Staff          Staff        @relation(fields: [StaffId], references: [StaffId])
+}

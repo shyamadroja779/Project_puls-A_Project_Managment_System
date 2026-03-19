@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ProjectType {
+  ProjectTypeId Int            @id @default(autoincrement())
+  Name          String
+  Description   String?
+  CreatedAt     DateTime       @default(now())
+  UpdatedAt     DateTime       @updatedAt
+  isActive      Boolean        @default(true)
+  ProjectGroups ProjectGroup[]
+}
+
+model Staff {
+  StaffId        Int              @id @default(autoincrement())
+  StaffName      String
+  Email          String           @unique
+  Phone          String           @unique
+  Password       String
+  Role           String
+  Description    String?
+  CreatedAt      DateTime         @default(now())
+  UpdatedAt      DateTime         @default(now())
+  isActive       Boolean          @default(true)
+  ConvenerGroups ProjectGroup[]   @relation("ConvenerGroups")
+  ExpertGroups   ProjectGroup[]   @relation("ExpertGroups")
+  GuideMeetings  ProjectMeeting[] @relation("GuideMeetings")
+}
+
+model Student {
+  StudentId        Int                  @id @default(autoincrement())
+  StudentName      String
+  Email            String               @unique
+  Phone            String               @unique
+  Password         String
+  Description      String?
+  CreatedAt        DateTime             @default(now())
+  UpdatedAt        DateTime             @default(now())
+  isActive         Boolean              @default(true)
+  GroupMemberships ProjectGroupMember[]
+}
+
+model Admin {
+  adminId   Int       @id @default(autoincrement())
+  name      String    @db.VarChar(100)
+  email     String    @unique @db.VarChar(150)
+  password  String    @db.VarChar(255)
+  createdAt DateTime? @default(now()) @db.Timestamp(6)
+  isActive  Boolean   @default(true)
+}
+
+model ProjectGroup {
+  ProjectGroupId     Int                  @id @default(autoincrement())
+  ProjectGroupName   String
+  ProjectTypeId      Int
+  ProjectType        ProjectType          @relation(fields: [ProjectTypeId], references: [ProjectTypeId])
+  GuideStaffName     String?
+  ProjectTitle       String
+  ProjectArea        String
+  ProjectDescription String?
+  AverageCPI         Float?
+  ConvenerStaffId    Int?
+  ConvenerStaff      Staff?               @relation("ConvenerGroups", fields: [ConvenerStaffId], references: [StaffId])
+  ExpertStaffId      Int?
+  ExpertStaff        Staff?               @relation("ExpertGroups", fields: [ExpertStaffId], references: [StaffId])
+  Description        String?
+  Created            DateTime             @default(now())
+  Modified           DateTime             @updatedAt
+  Members            ProjectGroupMember[]
+  Meetings           ProjectMeeting[]
+}
+
+model ProjectGroupMember {
+  ProjectGroupMemberId Int          @id @default(autoincrement())
+  ProjectGroupId       Int
+  ProjectGroup         ProjectGroup @relation(fields: [ProjectGroupId], references: [ProjectGroupId])
+  StudentId            Int
+  Student              Student      @relation(fields: [StudentId], references: [StudentId])
+  IsGroupLeader        Boolean      @default(false)
+  StudentCGPA          Float?
+  Description          String?
+  Created              DateTime     @default(now())
+  Modified             DateTime     @updatedAt
+}
+
+model ProjectMeeting {
+  ProjectMeetingId         Int          @id @default(autoincrement())
+  ProjectGroupId           Int
+  ProjectGroup             ProjectGroup @relation(fields: [ProjectGroupId], references: [ProjectGroupId])
+  GuideStaffId             Int
+  GuideStaff               Staff        @relation("GuideMeetings", fields: [GuideStaffId], references: [StaffId])
+  MeetingDateTime          DateTime
+  MeetingPurpose           String
+  MeetingLocation          String?
+  MeetingNotes             String?
+  MeetingStatus            String
+  MeetingStatusDescription String?
+  MeetingStatusDatetime    DateTime?
+  Description              String?
+  Created                  DateTime     @default(now())
+  Modified                 DateTime     @updatedAt
+}
